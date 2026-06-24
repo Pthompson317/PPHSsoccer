@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Soccer Tracker">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#185FA5">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Soccer Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #185FA5;
+      --blue-dark: #0C447C;
+      --blue-light: #E6F1FB;
+      --green: #3B6D11;
+      --green-light: #EAF3DE;
+      --red: #A32D2D;
+      --red-light: #FCEBEB;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --gray-50: #F8F8F8;
+      --gray-100: #F0F0F0;
+      --gray-200: #E0E0E0;
+      --gray-400: #9E9E9E;
+      --gray-600: #5F5F5F;
+      --gray-800: #2C2C2C;
+      --white: #FFFFFF;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --blue: #4A90D9;
+        --blue-dark: #85B7EB;
+        --blue-light: #0C2A45;
+        --green: #7BC144;
+        --green-light: #1A2E0A;
+        --red: #E57373;
+        --red-light: #2A1010;
+        --amber: #F0A830;
+        --amber-light: #2A1E06;
+        --gray-50: #1A1A1A;
+        --gray-100: #242424;
+        --gray-200: #333333;
+        --gray-400: #757575;
+        --gray-600: #BDBDBD;
+        --gray-800: #F0F0F0;
+        --white: #1E1E1E;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      }
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* HEADER */
+    .header {
+      background: var(--blue);
+      color: white;
+      padding: 12px 16px;
+      padding-top: calc(12px + var(--safe-top));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+    }
+    .header-icon { font-size: 22px; }
+    .header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+    .header-sub { font-size: 12px; opacity: 0.8; }
+
+    /* SCROLL AREA */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      padding-bottom: calc(80px + var(--safe-bottom));
+    }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--white);
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+      box-shadow: 0 -1px 8px rgba(0,0,0,0.08);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 4px;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--gray-400);
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.15s;
+    }
+    .nav-item.active { color: var(--blue); }
+    .nav-item svg { width: 22px; height: 22px; stroke-width: 1.8; }
+    .nav-label { font-size: 10px; font-weight: 500; }
+
+    /* SECTIONS */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* CARDS */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card-title svg { width: 16px; height: 16px; stroke-width: 2; color: var(--blue); }
+
+    /* FORM ELEMENTS */
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-600);
+      display: block;
+      margin-bottom: 5px;
+    }
+    .hint { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-family: inherit;
+      background: var(--white);
+      color: var(--gray-800);
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239E9E9E' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--blue); color: white; width: 100%; }
+    .btn-primary:active { background: var(--blue-dark); }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--gray-200);
+      background: var(--white);
+      color: var(--gray-800);
+    }
+    .btn-danger-sm {
+      padding: 7px 10px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--red-light);
+      background: var(--red-light);
+      color: var(--red);
+    }
+
+    /* PLAYER LIST */
+    .player-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .player-item:last-child { border-bottom: none; }
+    .avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .player-meta { flex: 1; min-width: 0; }
+    .player-name { font-size: 15px; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-info { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+    .player-flags { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+    .flag-pill {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .flag-asym { background: var(--amber-light); color: var(--amber); }
+    .flag-wellness { background: var(--red-light); color: var(--red); }
+    .player-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* SECTION DIVIDER */
+    .section-divider {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-400);
+      margin: 18px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-divider.highlight { color: var(--blue); }
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--gray-200);
+    }
+
+    /* STAR DOT */
+    .dot { display: inline-block; width: 6px; height: 6px; background: var(--blue); border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-up { background: var(--green-light); color: var(--green); }
+    .badge-down { background: var(--red-light); color: var(--red); }
+    .badge-same { background: var(--gray-100); color: var(--gray-400); }
+    .badge-warn { background: var(--amber-light); color: var(--amber); }
+
+    /* METRIC GRID */
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .metric-box {
+      background: var(--gray-50);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .metric-box-label { font-size: 11px; color: var(--gray-400); margin-bottom: 3px; }
+    .metric-box-val { font-size: 20px; font-weight: 700; }
+    .metric-box-val.pos { color: var(--green); }
+    .metric-box-val.neg { color: var(--red); }
+    .metric-box-val.neu { color: var(--gray-400); }
+
+    /* RESULTS TABLE */
+    .results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .results-table th {
+      text-align: left; padding: 7px 8px;
+      font-size: 11px; font-weight: 600; color: var(--gray-400);
+      border-bottom: 1px solid var(--gray-200);
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .results-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-800);
+      vertical-align: middle;
+    }
+    .results-table tr:last-child td { border-bottom: none; }
+    .results-table tr.warn td { background: var(--amber-light); }
+    .metric-name { font-weight: 500; font-size: 13px; }
+
+    /* ALERT BANNERS */
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.4;
+    }
+    .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+    .alert-warn { background: var(--amber-light); color: var(--amber); }
+    .alert-danger { background: var(--red-light); color: var(--red); }
+    .alert-info { background: var(--blue-light); color: var(--blue); }
+
+    /* CHART */
+    .chart-wrap { position: relative; width: 100%; height: 200px; margin-top: 8px; }
+
+    /* PLAYER HEADER */
+    .player-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 4px 0 12px;
+      border-bottom: 1px solid var(--gray-100);
+      margin-bottom: 12px;
+    }
+    .player-header .avatar { width: 48px; height: 48px; font-size: 16px; }
+    .player-header-name { font-size: 17px; font-weight: 700; color: var(--gray-800); }
+    .player-header-sub { font-size: 13px; color: var(--gray-400); margin-top: 2px; }
+
+    /* SELECT ROW */
+    .select-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .select-row .field { flex: 1; margin-bottom: 0; }
+
+    /* EMPTY STATE */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--gray-400);
+    }
+    .empty svg { width: 48px; height: 48px; stroke-width: 1.2; margin-bottom: 12px; opacity: 0.4; }
+    .empty p { font-size: 15px; }
+    .empty small { font-size: 13px; margin-top: 4px; display: block; }
+
+    /* COMPARE CARDS */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .compare-box {
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .compare-val { font-size: 24px; font-weight: 700; color: var(--gray-800); }
+    .compare-unit { font-size: 13px; color: var(--gray-400); }
+    .compare-sub { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+
+    /* LEGEND */
+    .legend { display: flex; gap: 16px; font-size: 12px; color: var(--gray-400); margin-bottom: 8px; }
+    .legend-dot { width: 12px; height: 3px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <span class="header-icon">⚽</span>
+    <div>
+      <h1>Soccer Tracker</h1>
+    </div>
+    <span class="header-sub" id="header-sub"></span>
+  </div>
+
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- PLAYERS -->
+    <div id="sec-players" class="section active">
+      <div class="card">
+        <div class="card-title">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg>
+          Add player
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Name</label><input id="p-name" type="text" placeholder="e.g. Marcus Silva" autocomplete="off"></div>
+          <div class="field"><label>Position</label>
+            <select id="p-pos"><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select>
+          </div>
+        </div>
+        <div class="row-2" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0"><label>Age</label><input id="p-age" type="number" placeholder="22" min="10" max="50"></div>
+          <div class="field" style="margin-bottom:0"><label>Squad #</label><input id="p-num" type="number" placeholder="10"></div>
+        </div>
+        <button class="btn btn-primary" onclick="addPlayer()">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add player
+        </button>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>
+          Squad
+        </div>
+        <div id="player-list"><div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg><p>No players yet</p><small>Add your first player above</small></div></div>
+      </div>
+    </div>
+
+    <!-- LOG TEST -->
+    <div id="sec-log" class="section">
+      <div class="card">
+        <div class="card-title">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Log physical test
+        </div>
+        <div class="row-2" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0"><label>Player</label><select id="t-player"><option value="">Select player</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Date</label><input id="t-date" type="date"></div>
+        </div>
+
+        <div class="section-divider">Speed & agility</div>
+        <div class="row-3" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>40 yd (sec)</label><input id="t-sprint" type="number" step="0.01" placeholder="4.50" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>5-10-5 (sec)</label><input id="t-agility" type="number" step="0.01" placeholder="4.50" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>Max spd (mph)</label><input id="t-maxspeed" type="number" step="0.1" placeholder="20.0" inputmode="decimal"></div>
+        </div>
+
+        <div class="section-divider">Strength & power</div>
+        <div class="row-3" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Vert jump (in)</label><input id="t-jump" type="number" step="0.1" placeholder="22" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>Broad jump (in)</label><input id="t-broad" type="number" step="0.1" placeholder="84" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>Squat (lb)</label><input id="t-squat" type="number" step="1" placeholder="225" inputmode="numeric"></div>
+        </div>
+        <div class="row-3" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Deadlift (lb)</label><input id="t-deadlift" type="number" step="1" placeholder="315" inputmode="numeric"></div>
+          <div class="field" style="margin-bottom:0"><label>Power clean (lb)</label><input id="t-powerclean" type="number" step="1" placeholder="185" inputmode="numeric"></div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label><span class="dot"></span>SL jump L (in)</label><input id="t-sljL" type="number" step="0.1" placeholder="18" inputmode="decimal"><div class="hint">Left leg only</div></div>
+          <div class="field" style="margin-bottom:0"><label><span class="dot"></span>SL jump R (in)</label><input id="t-sljR" type="number" step="0.1" placeholder="18" inputmode="decimal"><div class="hint">Right leg only</div></div>
+        </div>
+
+        <div class="section-divider">Upper body</div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Pull-ups (reps)</label><input id="t-pullups" type="number" step="1" placeholder="12" inputmode="numeric"></div>
+          <div class="field" style="margin-bottom:0"><label>Push-ups (reps)</label><input id="t-pushups" type="number" step="1" placeholder="40" inputmode="numeric"></div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Plank hold (sec)</label><input id="t-plank" type="number" step="1" placeholder="90" inputmode="numeric"></div>
+          <div class="field" style="margin-bottom:0"><label>Bench press (lb)</label><input id="t-bench" type="number" step="1" placeholder="185" inputmode="numeric"></div>
+        </div>
+
+        <div class="section-divider">Endurance & recovery</div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Yo-Yo level</label><input id="t-yoyo" type="number" step="0.5" placeholder="18.5" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>VO₂ max</label><input id="t-vo2" type="number" step="0.1" placeholder="55.0" inputmode="decimal"></div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Resting HR (bpm)</label><input id="t-hr" type="number" step="1" placeholder="58" inputmode="numeric"></div>
+          <div class="field" style="margin-bottom:0"><label><span class="dot"></span>HR recovery (bpm↓)</label><input id="t-hrr" type="number" step="1" placeholder="30" inputmode="numeric"><div class="hint">Drop after 1 min</div></div>
+        </div>
+
+        <div class="section-divider highlight">Wellness & load</div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>RPE (1–10)</label><input id="t-rpe" type="number" step="1" min="1" max="10" placeholder="6" inputmode="numeric"><div class="hint">Perceived exertion</div></div>
+          <div class="field" style="margin-bottom:0"><label>Sleep (1–10)</label><input id="t-sleep" type="number" step="1" min="1" max="10" placeholder="7" inputmode="numeric"><div class="hint">1=poor, 10=great</div></div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Fatigue (1–10)</label><input id="t-fatigue" type="number" step="1" min="1" max="10" placeholder="4" inputmode="numeric"><div class="hint">1=none, 10=exhausted</div></div>
+          <div class="field" style="margin-bottom:0"><label>Soreness (1–10)</label><input id="t-soreness" type="number" step="1" min="1" max="10" placeholder="3" inputmode="numeric"><div class="hint">1=none, 10=severe</div></div>
+        </div>
+
+        <div class="section-divider">Body composition</div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Height (ft)</label><input id="t-heightFt" type="number" step="1" min="3" max="8" placeholder="5" inputmode="numeric"></div>
+          <div class="field" style="margin-bottom:0"><label>Height (in)</label><input id="t-heightIn" type="number" step="0.1" min="0" max="11.9" placeholder="10" inputmode="decimal"></div>
+        </div>
+        <div class="row-2" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0"><label>Weight (lb)</label><input id="t-weight" type="number" step="0.1" placeholder="165" inputmode="decimal"></div>
+          <div class="field" style="margin-bottom:0"><label>Body fat (%)</label><input id="t-bf" type="number" step="0.1" placeholder="12.0" inputmode="decimal"></div>
+        </div>
+        <div class="field"><label>Notes</label><input id="t-notes" type="text" placeholder="e.g. Post-preseason"></div>
+
+        <button class="btn btn-primary" onclick="logTest()">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          Save test
+        </button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="sec-results" class="section">
+      <div class="card" style="margin-bottom:12px;">
+        <div class="select-row">
+          <div class="field"><label>Player</label><select id="r-player" onchange="renderResults()"><option value="">Select player</option></select></div>
+          <div class="field"><label>Compare</label>
+            <select id="r-mode" onchange="renderResults()">
+              <option value="first-last">First vs latest</option>
+              <option value="last-two">Last two</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="results-content"><div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg><p>Select a player</p><small>Results and net change will appear here</small></div></div>
+    </div>
+
+    <!-- COMPARE -->
+    <div id="sec-compare" class="section">
+      <div class="card" style="margin-bottom:12px;">
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Player A</label><select id="c-a" onchange="renderCompare()"><option value="">Select</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Player B</label><select id="c-b" onchange="renderCompare()"><option value="">Select</option></select></div>
+        </div>
+        <div class="field" style="margin-bottom:0"><label>Metric</label>
+          <select id="c-metric" onchange="renderCompare()">
+            <option value="sprint">Sprint 40 yd (sec)</option>
+            <option value="agility">Agility 5-10-5 (sec)</option>
+            <option value="maxspeed">Max speed (mph)</option>
+            <option value="jump">Vertical jump (in)</option>
+            <option value="broad">Broad jump (in)</option>
+            <option value="squat">Squat max (lb)</option>
+            <option value="deadlift">Deadlift max (lb)</option>
+            <option value="powerclean">Power clean (lb)</option>
+            <option value="sljL">Single-leg jump L (in)</option>
+            <option value="sljR">Single-leg jump R (in)</option>
+            <option value="pullups">Pull-ups (reps)</option>
+            <option value="pushups">Push-ups (reps)</option>
+            <option value="plank">Plank hold (sec)</option>
+            <option value="bench">Bench press (lb)</option>
+            <option value="yoyo">Yo-Yo level</option>
+            <option value="vo2">VO₂ max</option>
+            <option value="hr">Resting HR (bpm)</option>
+            <option value="hrr">HR recovery (bpm drop)</option>
+            <option value="rpe">RPE (1–10)</option>
+            <option value="sleep">Sleep quality (1–10)</option>
+            <option value="fatigue">Fatigue (1–10)</option>
+            <option value="soreness">Soreness (1–10)</option>
+            <option value="heightIn_total">Height (in)</option>
+            <option value="weight">Weight (lb)</option>
+            <option value="bf">Body fat (%)</option>
+          </select>
+        </div>
+      </div>
+      <div id="compare-content"><div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg><p>Select two players</p><small>Side-by-side comparison will appear here</small></div></div>
+    </div>
+
+  </div><!-- end scroll-area -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-players" onclick="showSection('players')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>
+      <span class="nav-label">Players</span>
+    </button>
+    <button class="nav-item" id="nav-log" onclick="showSection('log')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+      <span class="nav-label">Log</span>
+    </button>
+    <button class="nav-item" id="nav-results" onclick="showSection('results')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      <span class="nav-label">Results</span>
+    </button>
+    <button class="nav-item" id="nav-compare" onclick="showSection('compare')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      <span class="nav-label">Compare</span>
+    </button>
+  </nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const POS_BG   = {Goalkeeper:'#E6F1FB',Defender:'#E1F5EE',Midfielder:'#FAECE7',Forward:'#FBEAF0'};
+const POS_TEXT = {Goalkeeper:'#0C447C',Defender:'#085041',Midfielder:'#993C1D',Forward:'#72243E'};
+
+const METRICS = {
+  sprint:       {label:'Sprint 40 yd',      unit:'sec',       lowerBetter:true},
+  agility:      {label:'Agility 5-10-5',    unit:'sec',       lowerBetter:true},
+  maxspeed:     {label:'Max speed',          unit:'mph',       lowerBetter:false},
+  jump:         {label:'Vertical jump',      unit:'in',        lowerBetter:false},
+  broad:        {label:'Broad jump',         unit:'in',        lowerBetter:false},
+  squat:        {label:'Squat max',          unit:'lb',        lowerBetter:false},
+  deadlift:     {label:'Deadlift max',       unit:'lb',        lowerBetter:false},
+  powerclean:   {label:'Power clean',        unit:'lb',        lowerBetter:false},
+  sljL:         {label:'SL jump L',          unit:'in',        lowerBetter:false},
+  sljR:         {label:'SL jump R',          unit:'in',        lowerBetter:false},
+  pullups:      {label:'Pull-ups',           unit:'reps',      lowerBetter:false},
+  pushups:      {label:'Push-ups',           unit:'reps',      lowerBetter:false},
+  plank:        {label:'Plank hold',         unit:'sec',       lowerBetter:false},
+  bench:        {label:'Bench press',        unit:'lb',        lowerBetter:false},
+  yoyo:         {label:'Yo-Yo',              unit:'',          lowerBetter:false},
+  vo2:          {label:'VO₂ max',            unit:'ml/kg/min', lowerBetter:false},
+  hr:           {label:'Resting HR',         unit:'bpm',       lowerBetter:true},
+  hrr:          {label:'HR recovery',        unit:'bpm↓',      lowerBetter:false},
+  rpe:          {label:'RPE',                unit:'/10',       lowerBetter:true},
+  sleep:        {label:'Sleep quality',      unit:'/10',       lowerBetter:false},
+  fatigue:      {label:'Fatigue',            unit:'/10',       lowerBetter:true},
+  soreness:     {label:'Soreness',           unit:'/10',       lowerBetter:true},
+  heightIn_total:{label:'Height',            unit:'in',        lowerBetter:null},
+  weight:       {label:'Weight',             unit:'lb',        lowerBetter:null},
+  bf:           {label:'Body fat',           unit:'%',         lowerBetter:true}
+};
+
+const ALL_INPUTS = ['t-sprint','t-agility','t-maxspeed','t-jump','t-broad','t-squat','t-deadlift','t-powerclean','t-sljL','t-sljR','t-pullups','t-pushups','t-plank','t-bench','t-yoyo','t-vo2','t-hr','t-hrr','t-rpe','t-sleep','t-fatigue','t-soreness','t-heightFt','t-heightIn','t-weight','t-bf','t-notes'];
+
+let players = [], tests = [];
+try { players = JSON.parse(localStorage.getItem('spt_players_imp') || '[]'); } catch(e){}
+try { tests   = JSON.parse(localStorage.getItem('spt_tests_imp')   || '[]'); } catch(e){}
+
+function save() {
+  try {
+    localStorage.setItem('spt_players_imp', JSON.stringify(players));
+    localStorage.setItem('spt_tests_imp',   JSON.stringify(tests));
+  } catch(e){}
+}
+
+function initials(n) { return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+
+function fmtHeight(t) {
+  if(t==null) return '—';
+  const ft=Math.floor(t/12), ins=(t%12).toFixed(1);
+  return `${ft}'${ins}"`;
+}
+
+function showSection(s) {
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('sec-'+s).classList.add('active');
+  document.getElementById('nav-'+s).classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+  const titles = {players:'Players',log:'Log Test',results:'Results',compare:'Compare'};
+  document.getElementById('header-sub').textContent = '';
+  if(s==='results') renderResults();
+  if(s==='compare') renderCompare();
+  if(s==='log') populateSelects();
+}
+
+function populateSelects() {
+  ['t-player','r-player','c-a','c-b'].forEach(id => {
+    const el=document.getElementById(id); if(!el) return;
+    const cur=el.value;
+    el.innerHTML='<option value="">Select player</option>'+
+      players.map(p=>`<option value="${p.id}">${p.num?'#'+p.num+' ':''}${p.name}</option>`).join('');
+    if(cur) el.value=cur;
+  });
+}
+
+function addPlayer() {
+  const name=document.getElementById('p-name').value.trim();
+  if(!name){alert('Please enter a player name.');return;}
+  players.push({id:Date.now()+'',name,pos:document.getElementById('p-pos').value,age:document.getElementById('p-age').value,num:document.getElementById('p-num').value});
+  save();
+  document.getElementById('p-name').value='';
+  document.getElementById('p-age').value='';
+  document.getElementById('p-num').value='';
+  renderPlayerList(); populateSelects();
+}
+
+function removePlayer(id) {
+  if(!confirm('Remove this player and all their test data?')) return;
+  players=players.filter(p=>p.id!==id);
+  tests=tests.filter(t=>t.pid!==id);
+  save(); renderPlayerList(); populateSelects();
+}
+
+function quickLog(id) {
+  document.getElementById('t-player').value=id;
+  showSection('log');
+}
+
+function renderPlayerList() {
+  const el=document.getElementById('player-list');
+  if(!players.length){el.innerHTML='<div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg><p>No players yet</p><small>Add your first player above</small></div>';return;}
+  el.innerHTML=players.map(p=>{
+    const bg=POS_BG[p.pos]||'#E6F1FB',tc=POS_TEXT[p.pos]||'#0C447C';
+    const n=tests.filter(t=>t.pid===p.id).length;
+    const latest=tests.filter(t=>t.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const asymFlag=latest&&latest.sljL!=null&&latest.sljR!=null&&Math.abs(latest.sljL-latest.sljR)/Math.max(latest.sljL,latest.sljR)*100>15;
+    const wellnessFlag=latest&&((latest.fatigue!=null&&latest.fatigue>=7)||(latest.soreness!=null&&latest.soreness>=7));
+    const htStr=latest&&latest.heightIn_total!=null?' · '+fmtHeight(latest.heightIn_total):'';
+    return `<div class="player-item">
+      <div class="avatar" style="background:${bg};color:${tc}">${initials(p.name)}</div>
+      <div class="player-meta">
+        <div class="player-name">${p.num?'#'+p.num+' ':''}${p.name}</div>
+        <div class="player-info">${p.pos}${p.age?' · Age '+p.age:''}${htStr} · ${n} test${n!==1?'s':''}</div>
+        ${asymFlag||wellnessFlag?`<div class="player-flags">${asymFlag?'<span class="flag-pill flag-asym">⚠ Leg asymmetry</span>':''}${wellnessFlag?'<span class="flag-pill flag-wellness">⚠ Wellness alert</span>':''}</div>`:''}
+      </div>
+      <div class="player-actions">
+        <button class="btn btn-sm" onclick="quickLog('${p.id}')">Log</button>
+        <button class="btn btn-danger-sm" onclick="removePlayer('${p.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function logTest() {
+  const pid=document.getElementById('t-player').value;
+  if(!pid){alert('Select a player.');return;}
+  const date=document.getElementById('t-date').value;
+  if(!date){alert('Select a date.');return;}
+  const get=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+  const hFt=get('t-heightFt'),hIn=get('t-heightIn');
+  const heightIn_total=(hFt!=null||hIn!=null)?((hFt||0)*12+(hIn||0)):null;
+  tests.push({id:Date.now()+'',pid,date,
+    sprint:get('t-sprint'),agility:get('t-agility'),maxspeed:get('t-maxspeed'),
+    jump:get('t-jump'),broad:get('t-broad'),squat:get('t-squat'),
+    deadlift:get('t-deadlift'),powerclean:get('t-powerclean'),
+    sljL:get('t-sljL'),sljR:get('t-sljR'),
+    pullups:get('t-pullups'),pushups:get('t-pushups'),plank:get('t-plank'),bench:get('t-bench'),
+    yoyo:get('t-yoyo'),vo2:get('t-vo2'),hr:get('t-hr'),hrr:get('t-hrr'),
+    rpe:get('t-rpe'),sleep:get('t-sleep'),fatigue:get('t-fatigue'),soreness:get('t-soreness'),
+    heightIn_total,weight:get('t-weight'),bf:get('t-bf'),
+    notes:document.getElementById('t-notes').value});
+  save();
+  ALL_INPUTS.forEach(id=>document.getElementById(id).value='');
+  renderPlayerList();
+  alert('Test saved!');
+  showSection('results');
+  document.getElementById('r-player').value=pid;
+  renderResults();
+}
+
+function getTests(pid){return tests.filter(t=>t.pid===pid).sort((a,b)=>a.date.localeCompare(b.date));}
+function fmt(v,d=2){return v==null?'—':parseFloat(v).toFixed(d);}
+function asymPct(L,R){if(L==null||R==null)return null;return Math.abs(L-R)/Math.max(L,R)*100;}
+
+function arrow(diff,lb) {
+  if(diff===null||isNaN(diff)) return '<span class="badge badge-same">—</span>';
+  if(diff===0) return '<span class="badge badge-same">No change</span>';
+  const imp=lb===null?null:(lb?diff<0:diff>0);
+  const sign=diff>0?'+':'';
+  if(imp===null) return `<span class="badge badge-same">${sign}${fmt(Math.abs(diff))}</span>`;
+  if(imp) return `<span class="badge badge-up">↑ ${sign}${fmt(Math.abs(diff))}</span>`;
+  return `<span class="badge badge-down">↓ ${fmt(diff)}</span>`;
+}
+
+let chartInst=null;
+function renderResults() {
+  const pid=document.getElementById('r-player').value;
+  const mode=document.getElementById('r-mode').value;
+  const el=document.getElementById('results-content');
+  if(!pid){el.innerHTML='<div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg><p>Select a player</p></div>';return;}
+  const pts=getTests(pid);
+  if(!pts.length){el.innerHTML='<div class="empty"><p>No tests logged yet</p><small>Log a test first</small></div>';return;}
+  const player=players.find(p=>p.id===pid);
+  let A,B;
+  if(mode==='first-last'){A=pts[0];B=pts[pts.length-1];}
+  else{A=pts[pts.length-2]||pts[0];B=pts[pts.length-1];}
+  const same=A.id===B.id;
+  const bg=POS_BG[player?.pos]||'#E6F1FB',tc=POS_TEXT[player?.pos]||'#0C447C';
+
+  const sc=Object.keys(METRICS).filter(k=>A[k]!=null&&B[k]!=null&&METRICS[k].lowerBetter!==null)
+    .map(k=>({diff:B[k]-A[k],improved:METRICS[k].lowerBetter?B[k]-A[k]<0:B[k]-A[k]>0}));
+  const imp=sc.filter(c=>c.diff!==0&&c.improved).length;
+  const dec=sc.filter(c=>c.diff!==0&&!c.improved).length;
+  const unc=sc.filter(c=>c.diff===0).length;
+
+  const latestAsym=asymPct(B.sljL,B.sljR);
+  const asymFlag=latestAsym!=null&&latestAsym>15;
+  const wellnessFlag=(B.fatigue!=null&&B.fatigue>=7)||(B.soreness!=null&&B.soreness>=7);
+  const hrrFlag=B.hrr!=null&&B.hrr<20;
+
+  const cm=Object.keys(METRICS).filter(k=>A[k]!=null&&B[k]!=null&&k!=='weight'&&k!=='heightIn_total'&&!['rpe','sleep','fatigue','soreness'].includes(k));
+  const pct=cm.map(k=>{
+    const diff=B[k]-A[k],base=A[k];
+    if(!base)return 0;
+    const r=(diff/Math.abs(base))*100;
+    return METRICS[k].lowerBetter?-r:r;
+  });
+
+  const alerts=[
+    asymFlag?`<div class="alert alert-warn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg><div><strong>Leg asymmetry:</strong> ${latestAsym.toFixed(1)}% difference between legs. Above 15% indicates injury risk.</div></div>`:'',
+    wellnessFlag?`<div class="alert alert-danger"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg><div><strong>Wellness alert:</strong> ${B.fatigue>=7?'High fatigue ('+B.fatigue+'/10). ':''}${B.soreness>=7?'High soreness ('+B.soreness+'/10).':''} Consider reducing load.</div></div>`:'',
+    hrrFlag?`<div class="alert alert-warn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg><div><strong>Low HR recovery:</strong> ${B.hrr} bpm drop. Below 20 bpm may indicate overtraining.</div></div>`:''
+  ].join('');
+
+  el.innerHTML=`
+    <div class="card">
+      <div class="player-header">
+        <div class="avatar" style="background:${bg};color:${tc}">${initials(player.name)}</div>
+        <div>
+          <div class="player-header-name">${player.num?'#'+player.num+' ':''}${player.name}</div>
+          <div class="player-header-sub">${player.pos}${player.age?' · Age '+player.age:''}${B.heightIn_total!=null?' · '+fmtHeight(B.heightIn_total):''} · ${pts.length} session${pts.length!==1?'s':''}</div>
+        </div>
+      </div>
+      ${alerts}
+      ${!same?`<div class="metric-grid">
+        <div class="metric-box"><div class="metric-box-label">Improved</div><div class="metric-box-val pos">${imp}</div></div>
+        <div class="metric-box"><div class="metric-box-label">Declined</div><div class="metric-box-val neg">${dec}</div></div>
+        <div class="metric-box"><div class="metric-box-label">No change</div><div class="metric-box-val neu">${unc}</div></div>
+      </div>`:'<div class="alert alert-info"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Only one session — log another to see net change.</div>'}
+    </div>
+    ${cm.length>0&&!same?`<div class="card">
+      <div class="card-title">Net performance change (%)</div>
+      <div class="chart-wrap"><canvas id="perf-chart" role="img" aria-label="Performance change chart"></canvas></div>
+    </div>`:''}
+    <div class="card">
+      <div class="card-title">Metric breakdown</div>
+      <table class="results-table">
+        <thead><tr><th>Metric</th><th>${A.date}</th><th>${same?'—':B.date}</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td class="metric-name">Height</td><td>${fmtHeight(A.heightIn_total)}</td><td>${same?'—':fmtHeight(B.heightIn_total)}</td><td>—</td></tr>
+          ${Object.entries(METRICS).filter(([k])=>k!=='heightIn_total').map(([k,m])=>{
+            const av=A[k],bv=same?null:B[k];
+            if(av==null&&bv==null)return '';
+            const diff=(av!=null&&bv!=null)?bv-av:null;
+            const isA=(k==='sljL'||k==='sljR')&&asymFlag;
+            return `<tr${isA?' class="warn"':''}><td class="metric-name">${m.label}${m.unit?' ('+m.unit+')':''}</td><td>${fmt(av)}</td><td>${fmt(bv)}</td><td>${diff!==null?arrow(diff,m.lowerBetter):'—'}</td></tr>`;
+          }).join('')}
+          ${(B.sljL!=null&&B.sljR!=null)?`<tr${asymFlag?' class="warn"':''}><td class="metric-name">Leg asymmetry</td><td colspan="2">${latestAsym!=null?latestAsym.toFixed(1)+'%':'—'}</td><td>${asymFlag?'<span class="badge badge-warn">⚠ Flag</span>':'<span class="badge badge-up">OK</span>'}</td></tr>`:''}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  if(cm.length>0&&!same){
+    if(chartInst){try{chartInst.destroy();}catch(e){} chartInst=null;}
+    const isDark=matchMedia('(prefers-color-scheme: dark)').matches;
+    const colors=pct.map(v=>v>=0?'#3B6D11':'#A32D2D');
+    const bgCol=pct.map(v=>v>=0?'#C0DD97':'#F7C1C1');
+    setTimeout(()=>{
+      const ctx=document.getElementById('perf-chart');if(!ctx)return;
+      chartInst=new Chart(ctx,{type:'bar',data:{
+        labels:cm.map(k=>METRICS[k].label),
+        datasets:[{label:'% change',data:pct.map(v=>Math.round(v*10)/10),backgroundColor:bgCol,borderColor:colors,borderWidth:1.5,borderRadius:4}]
+      },options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{font:{size:10},color:isDark?'#BDBDBD':'#888780',maxRotation:40,autoSkip:false}},
+          y:{ticks:{font:{size:11},color:isDark?'#BDBDBD':'#888780',callback:v=>v+'%'},
+             grid:{color:isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.05)'},
+             title:{display:true,text:'Adjusted % (positive = improvement)',font:{size:10},color:isDark?'#BDBDBD':'#888780'}}}}});
+    },100);
+  }
+}
+
+let compareChart=null;
+function renderCompare(){
+  const a=document.getElementById('c-a').value,b=document.getElementById('c-b').value;
+  const metric=document.getElementById('c-metric').value;
+  const el=document.getElementById('compare-content');
+  if(!a||!b){el.innerHTML='<div class="empty"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg><p>Select two players</p></div>';return;}
+  if(a===b){el.innerHTML='<div class="empty"><p>Select two different players</p></div>';return;}
+  const pa=players.find(p=>p.id===a),pb=players.find(p=>p.id===b);
+  const ta=getTests(a),tb=getTests(b);
+  const m=METRICS[metric];
+  const latA=ta.filter(t=>t[metric]!=null).slice(-1)[0];
+  const latB=tb.filter(t=>t[metric]!=null).slice(-1)[0];
+  const firA=ta.filter(t=>t[metric]!=null)[0];
+  const firB=tb.filter(t=>t[metric]!=null)[0];
+  const chA=(latA&&firA&&latA!==firA)?latA[metric]-firA[metric]:null;
+  const chB=(latB&&firB&&latB!==firB)?latB[metric]-firB[metric]:null;
+  const allDates=[...new Set([...ta,...tb].map(t=>t.date))].sort();
+
+  const fmtV=(t,k)=>{if(!t||t[k]==null)return'—';if(k==='heightIn_total')return fmtHeight(t[k]);return fmt(t[k]);};
+
+  el.innerHTML=`
+    <div class="compare-grid">
+      ${[{p:pa,latest:latA,ch:chA},{p:pb,latest:latB,ch:chB}].map(({p,latest,ch})=>{
+        const bg=POS_BG[p?.pos]||'#E6F1FB',tc=POS_TEXT[p?.pos]||'#0C447C';
+        return `<div class="compare-box">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <div class="avatar" style="background:${bg};color:${tc};width:32px;height:32px;font-size:12px;">${initials(p.name)}</div>
+            <div><div style="font-size:14px;font-weight:600;">${p.name}</div><div style="font-size:11px;color:var(--gray-400)">${p.pos}</div></div>
+          </div>
+          <div class="compare-val">${fmtV(latest,metric)} <span class="compare-unit">${metric==='heightIn_total'?'':m.unit}</span></div>
+          <div class="compare-sub">${m.label} · latest</div>
+          ${ch!==null?`<div style="margin-top:8px;">${arrow(ch,m.lowerBetter)} vs first</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">${m.label} over time</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#185FA5;display:inline-block;"></span>${pa?.name}</span>
+        <span><span class="legend-dot" style="background:#D85A30;display:inline-block;border-top:2px dashed #D85A30;height:0;"></span>${pb?.name}</span>
+      </div>
+      <div class="chart-wrap"><canvas id="compare-chart" role="img" aria-label="Comparison chart"></canvas></div>
+    </div>
+  `;
+
+  if(compareChart){try{compareChart.destroy();}catch(e){} compareChart=null;}
+  setTimeout(()=>{
+    const ctx=document.getElementById('compare-chart');if(!ctx)return;
+    const isDark=matchMedia('(prefers-color-scheme: dark)').matches;
+    const dA=allDates.map(d=>{const t=ta.find(x=>x.date===d);return t&&t[metric]!=null?parseFloat(t[metric]):null;});
+    const dB=allDates.map(d=>{const t=tb.find(x=>x.date===d);return t&&t[metric]!=null?parseFloat(t[metric]):null;});
+    compareChart=new Chart(ctx,{type:'line',data:{labels:allDates,datasets:[
+      {label:pa?.name,data:dA,borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.12)',borderWidth:2,pointRadius:4,spanGaps:true,tension:0.3},
+      {label:pb?.name,data:dB,borderColor:'#D85A30',backgroundColor:'rgba(216,90,48,0.12)',borderWidth:2,pointRadius:4,spanGaps:true,tension:0.3,borderDash:[5,3]}
+    ]},options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{font:{size:11},color:isDark?'#BDBDBD':'#888780'}},
+        y:{ticks:{font:{size:11},color:isDark?'#BDBDBD':'#888780'},grid:{color:isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.05)'}}}}});
+  },100);
+}
+
+// Service Worker registration
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+document.getElementById('t-date').valueAsDate = new Date();
+renderPlayerList();
+populateSelects();
+</script>
+</body>
+</html>
